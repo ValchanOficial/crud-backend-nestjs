@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { AppService } from './app.service';
 import { CreateUserDto } from './dtos';
-import { type User } from './types';
+import { User } from './schemas/user.schema';
 
 @Controller({
   version: '1.0.0',
@@ -19,30 +19,30 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
-  getUsers(): User[] {
+  async getUsers(): Promise<User[]> {
     return this.appService.users();
   }
 
   @Post()
-  createUser(@Body() createUserDto: CreateUserDto): User {
+  async createUser(@Body() createUserDto: CreateUserDto): Promise<User> {
     return this.appService.createUser(createUserDto);
   }
 
   @Get(':id')
-  getUserById(@Param('id') id: string): User | null {
+  async getUserById(@Param('id') id: string): Promise<User | null> {
     return this.appService.userById(id);
   }
 
   @Patch(':id')
-  updateUser(
+  async updateUser(
     @Param('id') id: string,
     @Body() updateUser: Partial<CreateUserDto>,
-  ): User | null {
+  ): Promise<User | null> {
     return this.appService.updateUser(id, updateUser);
   }
 
   @Delete(':id')
-  deleteUser(@Param('id') id: string): boolean {
+  async deleteUser(@Param('id') id: string): Promise<boolean> {
     return this.appService.deleteUser(id);
   }
 }

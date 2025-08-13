@@ -1,61 +1,38 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateUserDto } from './dtos';
-import { User } from './types';
-
-let users: User[] = [];
-
+import { User } from './schemas/user.schema';
 @Injectable()
 export class AppService {
-  users(): User[] {
-    return users;
+  constructor(@InjectModel(User.name) private userModel: Model<User>) {}
+
+  async users(): Promise<User[]> {
+    return this.userModel.find().exec();
   }
 
-  userById(id: string): User | null {
-    return users.find((user) => user.id === id) || null;
+  async userById(id: string): Promise<User | null> {
+    return this.userModel.findById({ _id: id }).exec();
   }
 
-  createUser(user: CreateUserDto): User {
-    const newUser = {
-      id: randomUUID(),
-      name: user.name,
-      gender: user.gender,
-      email: user.email,
-      birthDate: user.birthDate,
-      birthPlace: user.birthPlace,
-      nationality: user.nationality,
-      CPF: user.CPF,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-    };
-
-    users.push(newUser);
-    return newUser;
+  async createUser(user: CreateUserDto): Promise<User> {
+    const createdUser = await this.userModel.create(user);
+    return createdUser;
   }
 
-  updateUser(id: string, user: Partial<CreateUserDto>): User | null {
-    const foundUser = users.find((u) => u.id === id);
-    if (!foundUser) {
-      return null;
-    }
-    const updatedUser = {
-      ...foundUser,
-      ...user,
-      updatedAt: new Date(),
-    };
-    const index = users.findIndex((u) => u.id === id);
-    users[index] = updatedUser;
-    return updatedUser;
+  async updateUser(
+    id: string,
+    user: Partial<CreateUserDto>,
+  ): Promise<User | null> {
+    return this.userModel
+      .findByIdAndUpdate({ _id: id }, user, { new: true })
+      .exec();
   }
 
-  deleteUser(id: string): boolean {
-    const foundUser = users.find((u) => u.id === id);
-    if (!foundUser) {
-      return false;
-    }
-    const initialLength = users.length;
-    users = users.filter((user) => user.id !== id);
-    return users.length < initialLength;
+  async deleteUser(id: string): Promise<boolean> {
+    return this.userModel
+      .findByIdAndDelete({ _id: id })
+      .exec()
+      .then((result) => !!result);
   }
 }
